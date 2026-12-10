@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador · Story de TCC</title>
+<meta name="claude:search" content="Gerador de stories do Instagram para apresentações de TCC do curso de Ciência da Computação. A pessoa envia a foto, preenche nome e título, arrasta os cartões de texto e os logos para não cobrir quem está na foto, ajusta a foto e baixa o PNG 1080×1920. Tem fundo desfocado e realce de nitidez para fotos pequenas e atalho de prompt para melhorar a foto com IA.">
+<style>
+/* VOICE: ferramenta de trabalho da mídia do curso, direta, com sotaque de terminal
+   IDEA: o story é uma tela de terminal sobre a foto; cada cartão é uma janela que se arrasta
+   PICTURE: o story 1080×1920 ao vivo, alto, ao lado dos campos
+   COLOUR and TYPE: onyx #111214, graphite #1B1D21, verdigris #01A698; Intro Rust, Anka Coder, Montserrat
+   LAYOUT: campos à esquerda, preview à direita; empilha abaixo de 900px */
+@font-face{font-family:"Intro Rust";src:url(../assets/fonts/IntroRust.otf) format("opentype")}
+@font-face{font-family:"Anka Coder";src:url(../assets/fonts/AnkaCoder-Regular.ttf) format("truetype");font-weight:400}
+@font-face{font-family:"Anka Coder";src:url(../assets/fonts/AnkaCoder-Bold.ttf) format("truetype");font-weight:700}
+@font-face{font-family:"Montserrat";src:url(../assets/fonts/Montserrat.ttf) format("truetype");font-weight:100 900}
+:root{color-scheme:dark;--bg:#111214;--surf:#1B1D21;--line:#2E3136;--ink:#fff;--mut:#A9AEB3;--acc:#01A698}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Montserrat,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:24px max(5vw,16px) 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header h1{margin:0;font:400 clamp(34px,5vw,52px)/1.05 "Intro Rust",Impact,sans-serif}
+header h1 span{color:var(--acc)}
+.cmd{color:var(--acc);font:15px "Anka Coder",monospace;margin-bottom:6px}
+.cur{display:inline-block;width:.55em;height:1em;background:var(--acc);vertical-align:-.15em;margin-left:6px;animation:b 1s steps(2) infinite}
+@keyframes b{50%{opacity:0}}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--mut);font:14px "Anka Coder",monospace;text-decoration:none}
+.back:hover{color:var(--acc)}
+</style>
+<header>
+  <div>
+    <a class="back" href="../index.html">← mídias bcc</a>
+    <div class="cmd">$ gerar_story --serie tcc<span class="cur"></span></div>
+    <h1>Story de <span>TCC.</span></h1>
+  </div>
+  <p style="margin:0;color:var(--mut);font:14px/1.5 'Anka Coder',monospace;max-width:440px">Clique num cartão do preview para selecionar e arraste para tirar da frente da pessoa. Clique fora dos cartões e arraste para mover a foto.</p>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:28px;padding:20px max(5vw,16px) 56px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.pv{order:-1}}
+.col{display:flex;flex-direction:column;gap:20px}
+.panel{background:var(--surf);border:2px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.panel h2{margin:0;font:700 15px "Anka Coder",monospace;color:var(--ink)}
+.panel h2::before{content:"// ";color:var(--acc)}
+.panel h2.big::before{content:none}
+.lbl{display:block;font:700 13px/1.2 "Anka Coder",monospace;color:var(--acc);margin-bottom:6px}
+.lbl small{color:var(--mut);font-weight:400}
+input[type=text],textarea,select{width:100%;font:16px Montserrat,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical;line-height:1.45}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,.drop:focus-within,canvas:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.drop{position:relative;display:flex;align-items:center;justify-content:center;min-height:72px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;color:var(--mut);font:14px "Anka Coder",monospace;text-align:center;padding:10px}
+.drop.on{border-color:var(--acc);color:var(--ink)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.seg button,.chip{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:700 13px "Anka Coder",monospace;cursor:pointer;padding:0 10px}
+.seg button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#111214}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:36px}
+.check{display:flex;align-items:center;gap:10px;font:14px Montserrat,sans-serif;min-height:44px;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--acc)}
+.btn{min-height:48px;border-radius:12px;border:0;background:var(--acc);color:#111214;font:700 15px "Anka Coder",monospace;cursor:pointer;padding:0 16px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}.btns>*{flex:1}
+.msg{font:13px "Anka Coder",monospace;color:var(--mut);min-height:1.2em;margin:0}
+.comp{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center}
+.comp .chip{text-align:left}
+.selbox{border-top:2px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:12px}
+.note{margin:0;color:var(--mut);font-size:14px;line-height:1.5}
+.prompt{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px;font:14px/1.5 "Anka Coder",monospace;color:var(--ink)}
+.hidden{display:none!important}
+</style>
+<main>
+  <div class="col">
+    <section class="panel" aria-label="Foto">
+      <h2>foto</h2>
+      <label class="drop" id="drop"><input type="file" id="file" accept="image/*"><span id="dropTxt">Clique ou arraste a foto aqui</span></label>
+      <div>
+        <span class="lbl">preenchimento</span>
+        <div class="seg" role="group" aria-label="Preenchimento da foto">
+          <button type="button" data-fill="cover" aria-pressed="true">tela cheia</button>
+          <button type="button" data-fill="blur" aria-pressed="false">fundo desfocado</button>
+        </div>
+        <p class="note" style="margin-top:8px">Foto pequena ou deitada? Use <b>fundo desfocado</b>: a foto fica inteira e uma versão desfocada dela preenche o resto do story.</p>
+      </div>
+      <label class="check"><input type="checkbox" id="enh"> realce de nitidez e contraste</label>
+      <div><label class="lbl" for="zoom">zoom da foto</label><input type="range" id="zoom" min="0.5" max="3" step="0.01" value="1"></div>
+      <div class="btns"><button type="button" class="btn ghost" id="resetPhoto">recentralizar foto</button></div>
+    </section>
+
+    <section class="panel" aria-label="Textos">
+      <h2>textos</h2>
+      <div class="row">
+        <div><label class="lbl" for="tcc">tcc nº</label><select id="tcc"><option value="1">TCC1</option><option value="2">TCC2</option></select></div>
+        <div><label class="lbl" for="status">manchete</label><select id="status"><option value="concluido">concluído</option><option value="nota10">nota 10</option><option value="custom">personalizada</option></select></div>
+      </div>
+      <div id="customWrap" class="hidden"><label class="lbl" for="custom">manchete personalizada <small>· a última palavra fica verdigris</small></label><input type="text" id="custom" autocomplete="off"></div>
+      <div><label class="lbl" for="nome">nome completo</label><input type="text" id="nome" autocomplete="off"></div>
+      <div><label class="lbl" for="titulo">título do trabalho</label><textarea id="titulo" rows="3"></textarea></div>
+      <div><label class="lbl" for="final">mensagem final <small>· {nome} vira o primeiro nome</small></label><textarea id="final" rows="3"></textarea></div>
+      <div><label class="lbl" for="tag">etiqueta <small>· gerada do nome, editável</small></label><input type="text" id="tag" autocomplete="off"></div>
+    </section>
+
+    <section class="panel" aria-label="Componentes">
+      <h2>componentes</h2>
+      <div class="comp" id="comp"></div>
+      <div class="selbox" id="selbox">
+        <p class="note" id="selName">Nenhum cartão selecionado. Clique num cartão no preview ou num nome acima.</p>
+        <div id="selCtl" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+          <div><label class="lbl" for="size">tamanho</label><input type="range" id="size" min="0.6" max="1.4" step="0.01" value="1"></div>
+          <div class="btns"><button type="button" class="btn ghost" id="center">centralizar</button><button type="button" class="btn ghost" id="resetOne">posição original</button></div>
+          <p class="note">Setas do teclado movem o cartão selecionado (Shift move mais rápido).</p>
+        </div>
+      </div>
+      <div><label class="lbl" for="alpha">opacidade dos cartões</label><input type="range" id="alpha" min="0.6" max="1" step="0.01" value="0.92"></div>
+      <label class="check"><input type="checkbox" id="guides" checked> mostrar zonas cobertas pelo Instagram</label>
+      <div class="btns"><button type="button" class="btn ghost" id="resetAll">restaurar layout</button></div>
+    </section>
+  </div>
+
+  <section class="pv" aria-label="Preview do story">
+    <style>
+      .pv{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px}
+      @media(max-width:900px){.pv{position:static}}
+      .stage{width:min(100%,460px);margin:0 auto;background:var(--surf);border:2px solid var(--line);border-radius:20px;overflow:hidden}
+      .bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:2px solid var(--line);font:13px "Anka Coder",monospace;color:var(--mut)}
+      .bar i{width:11px;height:11px;border-radius:50%;display:block}
+      canvas#story{display:block;width:100%;height:auto;aspect-ratio:9/16;cursor:grab;touch-action:none;background:#111214}
+      canvas#story.drag{cursor:grabbing}
+      .pvbtns{width:min(100%,460px);margin:0 auto}
+    </style>
+    <div class="stage">
+      <div class="bar"><i style="background:var(--acc)"></i><i style="background:var(--mut)"></i><i style="background:var(--line)"></i><span style="margin-left:8px">preview · 1080×1920</span></div>
+      <canvas id="story" width="1080" height="1920" tabindex="0" aria-label="Preview do story. Arraste cartões e a foto; setas movem o cartão selecionado."></canvas>
+    </div>
+    <div class="pvbtns btns"><button type="button" class="btn" id="dl">baixar PNG</button></div>
+    <p class="msg" id="msg" role="status" style="text-align:center"></p>
+  </section>
+</main>
+
+<style>
+.ai{padding:0 max(5vw,16px) 64px}
+.ai .panel{max-width:1040px}
+.ai h2.big{margin:0;font:400 32px/1.05 "Intro Rust",Impact,sans-serif}
+.ai h2.big span{color:var(--acc)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps li{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:14px;font-size:15px;line-height:1.5}
+.steps b{display:block;font:700 13px "Anka Coder",monospace;color:var(--acc);margin-bottom:4px}
+</style>
+<section class="ai" aria-label="Melhorar a foto com IA">
+  <div class="panel">
+    <h2 class="big">Foto ruim? <span>IA grátis.</span></h2>
+    <p class="note">O gerador não envia a foto para nenhum serviço. Para uma melhora com IA, use um assistente gratuito com o prompt abaixo e depois envie a foto melhorada aqui.</p>
+    <ol class="steps">
+      <li><b>01 · copiar</b>Copie o prompt.</li>
+      <li><b>02 · melhorar</b>Abra o Gemini ou o ChatGPT, anexe a foto original e cole o prompt.</li>
+      <li><b>03 · voltar</b>Baixe o resultado e envie no campo “foto” deste gerador.</li>
+    </ol>
+    <div class="prompt" id="prompt">Melhore esta foto sem perder a consistência: mesma pessoa, mesmo rosto, mesmas roupas, cores e cenário. Aumente a nitidez e a qualidade e deixe no formato vertical de story 9:16, estendendo o cenário de forma natural nas bordas. Não adicione texto, logotipos nem outras pessoas.</div>
+    <div class="btns" style="max-width:640px">
+      <button type="button" class="btn" id="copyPrompt">copiar prompt</button>
+      <a class="btn ghost" href="https://gemini.google.com/app" target="_blank" rel="noopener">abrir Gemini</a>
+      <a class="btn ghost" href="https://chatgpt.com/" target="_blank" rel="noopener">abrir ChatGPT</a>
+    </div>
+    <p class="msg" id="msg2" role="status"></p>
+    <p class="note">Confira o rosto da pessoa antes de publicar: a IA às vezes muda traços. Se mudou, use a foto original com “fundo desfocado”.</p>
+  </div>
+</section>
+
+<script>
+{
+const W=1080,H=1920,C={bg:'#111214',surf:'#1B1D21',line:'#2E3136',ink:'#FFFFFF',mut:'#A9AEB3',acc:'#01A698'};
+const SAFE_T=250,SAFE_B=340,M=72;
+const cv=document.getElementById('story'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const F={d:'"Intro Rust", Impact, sans-serif',m:'"Anka Coder", monospace',t:'Montserrat, sans-serif'};
+const DEF={tcc:'1',status:'concluido',custom:'',nome:'Davi Galdino de Oliveira Souza',titulo:'Compilação just-in-time automatizada em tempo de build para aplicações Python serverless',final:'Mais um exemplo do talento e da dedicação dos nossos alunos de Ciência da Computação! Muito sucesso na sua caminhada, {nome}!',tag:'davi_galdino'};
+const NAMES={logos:'logos',titulo:'cartão do título',msg:'mensagem final',tag:'etiqueta do nome'};
+const ORDER=['logos','titulo','msg','tag'];
+const LAYOUT=()=>({logos:{x:null,y:SAFE_T+20,s:1,on:true},titulo:{x:M,y:SAFE_T+170,s:1,on:true},msg:{x:M,y:null,s:1,on:true},tag:{x:M,y:null,s:1,on:true}});
+const st={img:null,src:null,enh:null,bg:null,useEnh:false,fill:'cover',zoom:1,fx:.5,fy:.5,alpha:.92,guides:true,sel:null,b:LAYOUT(),bounds:{},tagEdited:false};
+const imgs={};
+const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+const val=id=>$(id).value.trim();
+const snake=s=>s.trim().toLowerCase().split(/\s+/).filter(Boolean).filter((w,i,a)=>i===0||i===a.length-1).join('_').replace(/[^\p{L}\p{N}_]/gu,'');
+const first=()=>val('nome').split(/\s+/)[0]||'';
+
+/* ---------- imagem: fundo desfocado e realce ---------- */
+function makeCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function buildBg(im){
+  const t=makeCanvas(54,96),tc=t.getContext('2d'),s=Math.max(54/im.width,96/im.height);
+  tc.drawImage(im,(54-im.width*s)/2,(96-im.height*s)/2,im.width*s,im.height*s);
+  const m=makeCanvas(216,384),mc=m.getContext('2d');mc.imageSmoothingQuality='high';mc.drawImage(t,0,0,216,384);
+  const o=makeCanvas(W,H),oc=o.getContext('2d');oc.imageSmoothingQuality='high';oc.drawImage(m,0,0,W,H);
+  oc.fillStyle='rgba(17,18,20,.42)';oc.fillRect(0,0,W,H);return o}
+function buildEnh(im){
+  let w=im.width,h=im.height;const k=Math.min(2,Math.max(1,1080/w));w=Math.round(w*k);h=Math.round(h*k);
+  const c=makeCanvas(w,h),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,w,h);
+  const d=x.getImageData(0,0,w,h),p=d.data,n=w*h;
+  // níveis automáticos (corta 0,5% de cada ponta na luminância)
+  const hist=new Uint32Array(256);for(let i=0;i<n;i++){const j=i*4;hist[(p[j]*77+p[j+1]*150+p[j+2]*29)>>8]++}
+  let lo=0,hi=255,acc=0;const cut=n*.005;for(;lo<255;lo++){acc+=hist[lo];if(acc>cut)break}acc=0;for(;hi>0;hi--){acc+=hist[hi];if(acc>cut)break}
+  const lut=new Uint8ClampedArray(256),rng=Math.max(1,hi-lo);for(let v=0;v<256;v++)lut[v]=(v-lo)*255/rng;
+  // máscara de nitidez com desfoque de caixa 3×3
+  const src=new Uint8ClampedArray(p),amt=.7;
+  for(let y=1;y<h-1;y++)for(let xx=1;xx<w-1;xx++){const i=(y*w+xx)*4;
+    for(let c2=0;c2<3;c2++){const q=i+c2;let s=0;
+      for(let dy=-1;dy<=1;dy++){const r=q+dy*w*4;s+=src[r-4]+src[r]+src[r+4]}
+      const v=src[q]+amt*(src[q]-s/9);p[q]=lut[v<0?0:v>255?255:v|0]}}
+  x.putImageData(d,0,0);return c}
+function photoSrc(){return st.useEnh&&st.enh?st.enh:st.img}
+function photoRect(){const im=photoSrc();if(!im)return null;
+  const base=st.fill==='blur'?W/im.width:Math.max(W/im.width,H/im.height),s=base*st.zoom,dw=im.width*s,dh=im.height*s;
+  return{im,x:(W-dw)*st.fx,y:(H-dh)*st.fy,w:dw,h:dh}}
+
+/* ---------- desenho ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function wrapRich(segs,maxW){const words=[];let prevSpace=true;segs.forEach(s=>s.t.split(/(\s+)/).forEach(w=>{if(!w)return;if(/^\s+$/.test(w)){prevSpace=true;return}if(!prevSpace&&words.length){const last=words[words.length-1];words.push({w,b:s.b,glue:true})}else words.push({w,b:s.b});prevSpace=false}));
+  const lines=[];let line=[],lw=0;const sp=()=>{ctx.font='500 30px '+F.t;return ctx.measureText(' ').width};const space=sp();
+  for(const it of words){ctx.font=(it.b?'800 ':'500 ')+'30px '+F.t;const ww=ctx.measureText(it.w).width;const gap=line.length&&!it.glue?space:0;
+    if(lw+gap+ww>maxW&&line.length&&!it.glue){lines.push(line);line=[];lw=0}line.push({...it,ww,gap:line.length?(it.glue?0:space):0});lw+=(line.length>1?(it.glue?0:space):0)+ww}
+  if(line.length)lines.push(line);return{lines,space}}
+function wrap(text,maxW){const words=text.split(/\s+/).filter(Boolean),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}if(cur)lines.push(cur);return lines}
+function card(w,h){ctx.fillStyle=`rgba(17,18,20,${st.alpha})`;rr(0,0,w,h,24);ctx.fill();ctx.strokeStyle=C.line;ctx.lineWidth=2;rr(1,1,w-2,h-2,23);ctx.stroke()}
+function headlineText(){const n=$('tcc').value,s=$('status').value;
+  if(s==='nota10')return{kick:`tcc${n} --nota 10`,text:`Nota 10 no TCC${n}.`};
+  if(s==='custom'){let t=val('custom')||`TCC${n} concluído.`;return{kick:`tcc${n}`,text:t}}
+  return{kick:`tcc${n} --status concluído`,text:`TCC${n} concluído.`}}
+
+const DRAW={
+ logos(){const ccw=56*612/469,ifw=88*1242/1756,w=18+ccw+24+2+24+ifw+18,h=88+32;
+   ctx.fillStyle=`rgba(17,18,20,${st.alpha})`;rr(0,0,w,h,16);ctx.fill();
+   if(imgs.cc)ctx.drawImage(imgs.cc,18,h/2-28,ccw,56);
+   ctx.fillStyle=C.line;ctx.fillRect(18+ccw+24,20,2,h-40);
+   if(imgs.ifg)ctx.drawImage(imgs.ifg,18+ccw+24+2+24,16,ifw,88);return{w,h}},
+ titulo(){const w=936,pad=36,inner=w-pad*2,hd=headlineText();
+   ctx.font='84px '+F.d;const hl=wrap(hd.text,inner);
+   const segs=[{t:'Parabéns, ',b:0},{t:val('nome')||'[nome]',b:1},{t:', pela excelente apresentação do trabalho “'+(val('titulo')||'[título]')+'”.',b:0}];
+   const body=wrapRich(segs,inner);
+   const h=58+28+36+14+hl.length*88+22+body.lines.length*42+pad;
+   card(w,h);
+   [C.acc,C.mut,C.line].forEach((c,i)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(30+i*26,29,8,0,Math.PI*2);ctx.fill()});
+   ctx.font='22px '+F.m;ctx.fillStyle=C.mut;ctx.textBaseline='middle';ctx.fillText('bcc@ifg: ~/tcc',112,30);
+   ctx.fillStyle=C.line;ctx.fillRect(2,57,w-4,2);
+   let y=58+28;ctx.textBaseline='top';
+   ctx.font='700 28px '+F.m;ctx.fillStyle=C.acc;ctx.fillText('$',pad,y);const pw=ctx.measureText('$ ').width;ctx.font='28px '+F.m;ctx.fillText(hd.kick,pad+pw,y);
+   const ke=pad+pw+ctx.measureText(hd.kick).width;ctx.fillRect(ke+8,y,15,28);
+   y+=36+14;ctx.font='84px '+F.d;
+   hl.forEach((ln,i)=>{const last=i===hl.length-1;if(!last){ctx.fillStyle=C.ink;ctx.fillText(ln,pad,y)}else{const ws=ln.split(' '),lw=ws.pop(),pre=ws.length?ws.join(' ')+' ':'';ctx.fillStyle=C.ink;ctx.fillText(pre,pad,y);ctx.fillStyle=C.acc;ctx.fillText(lw,pad+ctx.measureText(pre).width,y)}y+=88});
+   y+=22;body.lines.forEach(line=>{let x=pad;line.forEach(it=>{x+=it.gap;ctx.font=(it.b?'800 ':'500 ')+'30px '+F.t;ctx.fillStyle=C.ink;ctx.fillText(it.w,x,y);x+=it.ww});y+=42});
+   return{w,h}},
+ msg(){const w=936,pad=32,inner=w-pad*2;ctx.font='500 28px '+F.t;
+   const text=(val('final')||'').replace(/\{nome\}/g,first()||'[nome]');const ls=wrap(text,inner);
+   const h=pad+20+20+ls.length*40+pad-6;card(w,h);
+   ctx.fillStyle=C.acc;ctx.beginPath();ctx.arc(pad+10,pad+10,10,0,Math.PI*2);ctx.fill();ctx.fillRect(pad+10,pad+7.5,220,5);
+   ctx.fillStyle=C.ink;ctx.textBaseline='top';ctx.font='500 28px '+F.t;ls.forEach((l,i)=>ctx.fillText(l,pad,pad+40+i*40));return{w,h}},
+ tag(){const t=val('tag');if(!t)return{w:0,h:0};ctx.font='700 30px '+F.m;const w=ctx.measureText(t).width+40,h=58;
+   ctx.fillStyle=C.acc;rr(0,0,w,h,10);ctx.fill();ctx.fillStyle=C.bg;ctx.textBaseline='middle';ctx.fillText(t,20,h/2+1);return{w,h}}
+};
+function measure(id){ctx.save();ctx.globalAlpha=0;const r=DRAW[id]();ctx.restore();return r}
+function pos(id){const b=st.b[id];let x=b.x,y=b.y;
+  if(id==='logos'&&x==null)x=W-M-measure('logos').w*b.s;
+  if(id==='msg'&&y==null)y=H-SAFE_B-measure('msg').h*b.s;
+  if(id==='tag'&&y==null)y=pos('msg').y-58*b.s-24;
+  return{x,y}}
+function fix(id){const p=pos(id);st.b[id].x=p.x;st.b[id].y=p.y}
+
+function draw(exporting){
+  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+  const r=photoRect();
+  if(r){if(st.fill==='blur'&&st.bg)ctx.drawImage(st.bg,0,0);ctx.imageSmoothingQuality='high';ctx.drawImage(r.im,r.x,r.y,r.w,r.h)}
+  else{ctx.fillStyle=C.mut;ctx.font='32px '+F.m;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('[ envie uma foto ]',W/2,H/2);ctx.textAlign='left'}
+  for(const id of ORDER){const b=st.b[id];if(!b.on){st.bounds[id]=null;continue}
+    const p=pos(id);ctx.save();ctx.translate(p.x,p.y);ctx.scale(b.s,b.s);const sz=DRAW[id]();ctx.restore();
+    st.bounds[id]={x:p.x,y:p.y,w:sz.w*b.s,h:sz.h*b.s}}
+  if(!exporting){
+    if(st.guides){ctx.fillStyle='rgba(1,166,152,.10)';ctx.fillRect(0,0,W,SAFE_T);ctx.fillRect(0,H-SAFE_B,W,SAFE_B);
+      ctx.setLineDash([16,12]);ctx.strokeStyle='rgba(1,166,152,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,SAFE_T);ctx.lineTo(W,SAFE_T);ctx.moveTo(0,H-SAFE_B);ctx.lineTo(W,H-SAFE_B);ctx.stroke();ctx.setLineDash([]);
+      ctx.font='22px '+F.m;ctx.fillStyle='rgba(255,255,255,.75)';ctx.textBaseline='top';ctx.fillText('zona do instagram (some no download)',24,SAFE_T-34)}
+    const sb=st.sel&&st.bounds[st.sel];
+    if(sb){ctx.setLineDash([14,10]);ctx.strokeStyle=C.acc;ctx.lineWidth=5;ctx.strokeRect(sb.x-10,sb.y-10,sb.w+20,sb.h+20);ctx.setLineDash([])}
+  }
+}
+
+/* ---------- componentes: lista e seleção ---------- */
+function renderComp(){$('comp').innerHTML=ORDER.map(id=>`<input type="checkbox" id="on-${id}" aria-label="mostrar ${NAMES[id]}" ${st.b[id].on?'checked':''} style="width:22px;height:22px;accent-color:#01A698"><button type="button" class="chip" data-sel="${id}" aria-pressed="${st.sel===id}">${NAMES[id]}</button>`).join('');
+  ORDER.forEach(id=>{$('on-'+id).addEventListener('change',e=>{st.b[id].on=e.target.checked;if(!e.target.checked&&st.sel===id)select(null);draw();save()})});
+  document.querySelectorAll('[data-sel]').forEach(b=>b.addEventListener('click',()=>{select(b.dataset.sel);cv.focus()}))}
+function select(id){st.sel=id;document.querySelectorAll('[data-sel]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sel===id)));
+  $('selCtl').classList.toggle('hidden',!id);$('selName').textContent=id?'Selecionado: '+NAMES[id]:'Nenhum cartão selecionado. Clique num cartão no preview ou num nome acima.';
+  if(id)$('size').value=st.b[id].s;draw()}
+function clamp(id){const b=st.b[id],bd=st.bounds[id];if(!bd)return;b.x=Math.min(W-bd.w*.25,Math.max(-bd.w*.75,b.x));b.y=Math.min(H-bd.h*.25,Math.max(-bd.h*.75,b.y))}
+
+/* ---------- estado salvo (sem a foto) ---------- */
+const KEY='bcc-story-tcc-v1',FIELDS=['tcc','status','custom','nome','titulo','final','tag'];
+function save(){try{localStorage.setItem(KEY,JSON.stringify({f:Object.fromEntries(FIELDS.map(f=>[f,$(f).value])),b:st.b,alpha:st.alpha,tagEdited:st.tagEdited,guides:st.guides}))}catch(e){}}
+function restore(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+  FIELDS.forEach(f=>$(f).value=(s&&s.f&&s.f[f]!=null)?s.f[f]:DEF[f]);
+  if(s){if(s.b)ORDER.forEach(id=>{if(s.b[id])Object.assign(st.b[id],s.b[id])});if(s.alpha)st.alpha=s.alpha;st.tagEdited=!!s.tagEdited;if(s.guides===false)st.guides=false}
+  $('alpha').value=st.alpha;$('guides').checked=st.guides;$('customWrap').classList.toggle('hidden',$('status').value!=='custom')}
+
+/* ---------- eventos ---------- */
+FIELDS.forEach(f=>$(f).addEventListener('input',()=>{if(f==='tag')st.tagEdited=true;if(f==='nome'&&!st.tagEdited)$('tag').value=snake($('nome').value);
+  if(f==='status')$('customWrap').classList.toggle('hidden',$('status').value!=='custom');draw();save()}));
+$('tcc').addEventListener('change',()=>{draw();save()});$('status').addEventListener('change',()=>{$('customWrap').classList.toggle('hidden',$('status').value!=='custom');draw();save()});
+document.querySelectorAll('[data-fill]').forEach(b=>b.addEventListener('click',()=>setFill(b.dataset.fill)));
+function setFill(f){st.fill=f;st.zoom=1;st.fx=.5;st.fy=.5;$('zoom').value=1;document.querySelectorAll('[data-fill]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fill===f)));draw()}
+$('enh').addEventListener('change',e=>{st.useEnh=e.target.checked;if(st.useEnh&&!st.enh&&st.img){$('msg').textContent='aplicando realce…';setTimeout(()=>{st.enh=buildEnh(st.img);$('msg').textContent='realce aplicado';draw()},30)}else draw()});
+$('zoom').addEventListener('input',e=>{st.zoom=+e.target.value;draw()});
+$('resetPhoto').addEventListener('click',()=>{st.zoom=1;st.fx=.5;st.fy=.5;$('zoom').value=1;draw()});
+$('alpha').addEventListener('input',e=>{st.alpha=+e.target.value;draw();save()});
+$('guides').addEventListener('change',e=>{st.guides=e.target.checked;draw();save()});
+$('size').addEventListener('input',e=>{if(!st.sel)return;st.b[st.sel].s=+e.target.value;draw();save()});
+$('center').addEventListener('click',()=>{const id=st.sel,bd=id&&st.bounds[id];if(!bd)return;fix(id);st.b[id].x=(W-bd.w)/2;draw();save()});
+$('resetOne').addEventListener('click',()=>{const id=st.sel;if(!id)return;st.b[id]={...LAYOUT()[id]};$('size').value=1;draw();save()});
+$('resetAll').addEventListener('click',()=>{st.b=LAYOUT();st.alpha=.92;$('alpha').value=.92;renderComp();select(null);save()});
+
+async function setFile(f){if(!f||!/^image\//.test(f.type)){$('msg').textContent='esse arquivo não é uma imagem';return}
+  try{const im=await load(URL.createObjectURL(f));useImage(im);$('dropTxt').textContent=f.name;$('drop').classList.add('on');
+    const small=im.width<900||im.width/im.height>0.7;$('msg').textContent=small?'foto pequena ou deitada: ativei o fundo desfocado':'foto carregada · arraste para enquadrar'}
+  catch(e){$('msg').textContent='não consegui abrir essa imagem'}}
+function useImage(im){st.img=im;st.enh=null;st.bg=buildBg(im);if(st.useEnh)st.enh=buildEnh(im);
+  setFill(im.width<900||im.width/im.height>0.7?'blur':'cover')}
+$('file').addEventListener('change',e=>setFile(e.target.files[0]));
+['dragover','dragenter'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('on')}));
+$('drop').addEventListener('dragleave',()=>{if(!st.img)$('drop').classList.remove('on')});
+$('drop').addEventListener('drop',e=>{e.preventDefault();setFile(e.dataTransfer.files[0])});
+
+let drag=null;
+const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
+function hit(p){for(let i=ORDER.length-1;i>=0;i--){const id=ORDER[i],b=st.bounds[id];if(b&&p.x>=b.x-10&&p.x<=b.x+b.w+10&&p.y>=b.y-10&&p.y<=b.y+b.h+10)return id}return null}
+cv.addEventListener('pointerdown',e=>{const p=pt(e),id=hit(p);cv.setPointerCapture(e.pointerId);cv.classList.add('drag');
+  if(id){if(st.sel!==id)select(id);fix(id);drag={kind:'block',id,p,x:st.b[id].x,y:st.b[id].y}}
+  else{if(st.sel)select(null);const r=photoRect();if(r)drag={kind:'photo',p,fx:st.fx,fy:st.fy,r}}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e),dx=p.x-drag.p.x,dy=p.y-drag.p.y;
+  if(drag.kind==='block'){st.b[drag.id].x=drag.x+dx;st.b[drag.id].y=drag.y+dy;clamp(drag.id)}
+  else{const ox=W-drag.r.w,oy=H-drag.r.h;if(Math.abs(ox)>1)st.fx=Math.min(1,Math.max(0,drag.fx+dx/ox));if(Math.abs(oy)>1)st.fy=Math.min(1,Math.max(0,drag.fy+dy/oy))}
+  draw()});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{if(drag&&drag.kind==='block')save();drag=null;cv.classList.remove('drag')}));
+cv.addEventListener('wheel',e=>{if(!st.img)return;e.preventDefault();st.zoom=Math.min(3,Math.max(.5,st.zoom-e.deltaY*.0015));$('zoom').value=st.zoom;draw()},{passive:false});
+cv.addEventListener('keydown',e=>{if(!st.sel)return;const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!k)return;e.preventDefault();
+  const step=e.shiftKey?40:8;fix(st.sel);st.b[st.sel].x+=k[0]*step;st.b[st.sel].y+=k[1]*step;clamp(st.sel);draw();save()});
+
+let downloads=null;
+$('dl').addEventListener('click',()=>{draw(true);cv.toBlob(async blob=>{draw();
+  if(!blob){$('msg').textContent='não consegui gerar a imagem';return}
+  const name='story-tcc-'+(val('tag')||'post').replace(/[^\p{L}\p{N}_-]/gu,'')+'.png';
+  if(!downloads){if(window.claude){$('msg').textContent='download indisponível nesta visualização';return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('msg').textContent='PNG salvo: '+name;return}
+  try{await downloads.save({filename:name,data:blob});$('msg').textContent='PNG salvo: '+name}
+  catch(err){$('msg').textContent=err&&err.code==='declined'?'download cancelado':'não foi possível salvar ('+((err&&err.code)||'erro')+')'}
+},'image/png')});
+$('copyPrompt').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('prompt').textContent);$('msg2').textContent='prompt copiado'}
+  catch(e){const r=document.createRange();r.selectNodeContents($('prompt'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('msg2').textContent='selecionei o texto · use Ctrl+C / Cmd+C'}});
+
+restore();renderComp();select(null);
+Promise.all([load('../assets/img/cc-icone-branco.svg'),load('../assets/img/ifg-branco.svg')]).then(([cc,ifg])=>{imgs.cc=cc;imgs.ifg=ifg;draw()}).catch(()=>{});
+load('../assets/img/exemplo.jpg').then(im=>{if(!st.img){useImage(im);$('dropTxt').textContent='foto de exemplo · troque pela sua'}}).catch(()=>{});
+document.fonts.load('84px "Intro Rust"').then(()=>Promise.all([document.fonts.load('28px "Anka Coder"'),document.fonts.load('700 28px "Anka Coder"'),document.fonts.load('800 30px Montserrat'),document.fonts.load('500 30px Montserrat')])).then(()=>draw()).catch(()=>draw());
+draw();
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{downloads=d}).catch(()=>{});
+}
+</script>
+</body>
+</html>
