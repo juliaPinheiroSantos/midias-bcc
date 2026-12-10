@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gerador · Galeria de TCCs</title>
+<title>Gerador · Post da Galeria de TCCs</title>
 <meta name="claude:search" content="Gerador de posts para Instagram da Galeria de TCCs do curso de Ciência da Computação. A pessoa envia a foto do apresentador, preenche nome, título e período, ajusta o enquadramento e baixa o PNG 1080×1350 já no padrão visual. Fundo escuro com verdigris, estética de terminal, fontes Intro Rust e Anka Coder. Também gera a legenda do post.">
 <style>
 /* VOICE: ferramenta de trabalho do perfil, direta, com sotaque de terminal
@@ -11,10 +11,10 @@
    PICTURE: o post 1080×1350 ao vivo, grande, ao lado dos campos
    COLOUR and TYPE: onyx #111214, graphite #1B1D21, verdigris #01A698; Intro Rust, Anka Coder, Montserrat
    LAYOUT: campos numa coluna à esquerda, preview à direita; empilha abaixo de 860px */
-@font-face{font-family:"Intro Rust";src:url(fonts/IntroRust.otf) format("opentype")}
-@font-face{font-family:"Anka Coder";src:url(fonts/AnkaCoder-Regular.ttf) format("truetype");font-weight:400}
-@font-face{font-family:"Anka Coder";src:url(fonts/AnkaCoder-Bold.ttf) format("truetype");font-weight:700}
-@font-face{font-family:"Montserrat";src:url(fonts/Montserrat.ttf) format("truetype");font-weight:100 900}
+@font-face{font-family:"Intro Rust";src:url(../assets/fonts/IntroRust.otf) format("opentype")}
+@font-face{font-family:"Anka Coder";src:url(../assets/fonts/AnkaCoder-Regular.ttf) format("truetype");font-weight:400}
+@font-face{font-family:"Anka Coder";src:url(../assets/fonts/AnkaCoder-Bold.ttf) format("truetype");font-weight:700}
+@font-face{font-family:"Montserrat";src:url(../assets/fonts/Montserrat.ttf) format("truetype");font-weight:100 900}
 :root{color-scheme:dark;--bg:#111214;--surf:#1B1D21;--line:#2E3136;--ink:#fff;--mut:#A9AEB3;--acc:#01A698}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Montserrat,system-ui,sans-serif;overflow-x:clip}
@@ -33,8 +33,9 @@ header .cur{display:inline-block;width:.55em;height:1em;background:var(--acc);ve
 </style>
 <header>
   <div>
+    <a href="../index.html" style="display:inline-flex;align-items:center;min-height:44px;color:var(--mut);font:14px 'Anka Coder',monospace;text-decoration:none">← mídias bcc</a>
     <div class="cmd mono">$ gerar_post --serie galeria_tccs<span class="cur"></span></div>
-    <h1>Gerador de <span>posts.</span></h1>
+    <h1>Post de <span>TCC.</span></h1>
   </div>
   <p class="mono" style="margin:0;color:var(--mut);font-size:14px;max-width:420px">Envie a foto, preencha os campos, arraste a foto no preview para enquadrar e baixe o PNG.</p>
 </header>
@@ -290,8 +291,8 @@ $('dl').addEventListener('click',()=>{cv.toBlob(async blob=>{
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('leg').value);$('msg2').textContent='legenda copiada'}catch(e){$('leg').select();$('msg2').textContent='selecionei o texto · use Ctrl+C / Cmd+C'}});
 
 restore();if(!$('exib').value)$('exib').value=short($('nome').value);syncCaption(true);
-Promise.all([load('img/cc-icone-branco.svg'),load('img/ifg-branco.svg'),load('img/bcc-branco.svg')]).then(([cc,ifg,bcc])=>{imgs.cc=cc;imgs.ifg=ifg;imgs.bcc=bcc;draw()}).catch(()=>{});
-load('img/exemplo.jpg').then(im=>{if(!st.img){st.img=im;st.fy=1;$('dropTxt').textContent='foto de exemplo · troque pela sua';draw()}}).catch(()=>{});
+Promise.all([load('../assets/img/cc-icone-branco.svg'),load('../assets/img/ifg-branco.svg'),load('../assets/img/bcc-branco.svg')]).then(([cc,ifg,bcc])=>{imgs.cc=cc;imgs.ifg=ifg;imgs.bcc=bcc;draw()}).catch(()=>{});
+load('../assets/img/exemplo.jpg').then(im=>{if(!st.img){st.img=im;st.fy=1;$('dropTxt').textContent='foto de exemplo · troque pela sua';draw()}}).catch(()=>{});
 document.fonts.load('88px "Intro Rust"').then(()=>Promise.all([document.fonts.load('28px "Anka Coder"'),document.fonts.load('700 28px "Anka Coder"'),document.fonts.load('700 34px Montserrat')])).then(draw).catch(draw);
 draw();
 if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{downloads=d;if(!d)$('dl').title='download indisponível nesta visualização'}).catch(()=>{});

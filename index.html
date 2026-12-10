@@ -1,1 +1,176 @@
-<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=galeria-tccs/"><a href="galeria-tccs/">Abrir o gerador</a>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mídias BCC</title>
+<meta name="claude:search" content="Acervo de geradores de artes para o Instagram do Bacharelado em Ciência da Computação do IFG Câmpus Anápolis. Cada gerador recebe uma foto e alguns campos e devolve a arte pronta no padrão visual do curso: post de TCC para o feed e story de TCC. Visual escuro com verdigris e estética de terminal.">
+<style>
+/* VOICE: a mídia do curso falando com quem posta: direto, prático, com humor de terminal
+   IDEA: um diretório de terminal (ls ~/midias-bcc) em que cada pasta é um gerador
+   PICTURE: as artes reais que cada gerador produz, em janelas de terminal, grandes
+   COLOUR and TYPE: onyx #111214, graphite #1B1D21, verdigris #01A698, branco; Intro Rust, Anka Coder, Montserrat
+   LAYOUT: cabeçalho, manchete larga, grade de geradores, passos em pipeline, rodapé com logos */
+@font-face{font-family:"Intro Rust";src:url(assets/fonts/IntroRust.otf) format("opentype")}
+@font-face{font-family:"Anka Coder";src:url(assets/fonts/AnkaCoder-Regular.ttf) format("truetype");font-weight:400}
+@font-face{font-family:"Anka Coder";src:url(assets/fonts/AnkaCoder-Bold.ttf) format("truetype");font-weight:700}
+@font-face{font-family:"Montserrat";src:url(assets/fonts/Montserrat.ttf) format("truetype");font-weight:100 900}
+:root{color-scheme:dark;--bg:#111214;--surf:#1B1D21;--line:#2E3136;--ink:#fff;--mut:#A9AEB3;--acc:#01A698;--deep:#03312D}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Montserrat,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+.mono{font-family:"Anka Coder",ui-monospace,monospace}
+a:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:24px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px;text-decoration:none;min-height:44px}
+.brand img{height:40px;width:auto}
+.brand span{font:700 15px "Anka Coder",monospace}
+.top nav{display:flex;gap:6px;flex-wrap:wrap}
+.top nav a{font:14px "Anka Coder",monospace;color:var(--mut);text-decoration:none;padding:10px 12px;min-height:44px;display:inline-flex;align-items:center;border-radius:10px}
+.top nav a:hover{color:var(--ink);background:var(--surf)}
+</style>
+<header class="wrap top">
+  <a class="brand" href="./"><img src="assets/img/cc-icone-branco.svg" alt=""><span>mídias_bcc</span></a>
+  <nav aria-label="Seções"><a href="#geradores">geradores</a><a href="#como-usar">como usar</a><a href="#padrao">padrão visual</a></nav>
+</header>
+
+<style>
+.hero{padding-block:clamp(32px,7vw,96px) clamp(24px,4vw,48px);display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.hero .cmd{font:clamp(15px,1.6vw,19px) "Anka Coder",monospace;color:var(--acc)}
+.cur{display:inline-block;width:.55em;height:1.05em;background:var(--acc);vertical-align:-.18em;margin-left:8px;animation:b 1s steps(2) infinite}
+@keyframes b{50%{opacity:0}}
+.hero h1{margin:0;padding-top:.12em;font:400 clamp(64px,12vw,168px)/.95 "Intro Rust",Impact,sans-serif;letter-spacing:.01em}
+.hero h1 span{color:var(--acc)}
+.hero p{margin:0;max-width:640px;font-size:clamp(17px,1.6vw,20px);color:#E6E8E9}
+.ptr{display:flex;align-items:center;width:min(420px,70%);margin-top:8px}
+.ptr i{width:22px;height:22px;border-radius:50%;background:var(--acc);flex:none}
+.ptr b{height:6px;background:var(--acc);flex:1}
+</style>
+<section class="wrap hero">
+  <div class="cmd">$ ls ~/midias-bcc<span class="cur"></span></div>
+  <h1>Mídias <span>BCC.</span></h1>
+  <p>Geradores de artes no padrão visual do Bacharelado em Ciência da Computação do IFG Câmpus Anápolis. Envie a foto, preencha os campos e baixe a arte pronta para postar, sem precisar abrir o Canva.</p>
+  <div class="ptr" aria-hidden="true"><i></i><b></b></div>
+</section>
+
+<style>
+#geradores{padding-block:clamp(24px,4vw,48px)}
+.sec-k{font:700 15px "Anka Coder",monospace;color:var(--mut);margin:0 0 18px}
+.sec-k span{color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.gen{background:var(--surf);border:2px solid var(--line);border-radius:24px;overflow:hidden;display:flex;flex-direction:column;text-decoration:none;transition:border-color .2s,transform .2s}
+.gen:hover{border-color:var(--acc);transform:translateY(-3px)}
+.gen .bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:2px solid var(--line);font:13px "Anka Coder",monospace;color:var(--mut)}
+.gen .bar i{width:11px;height:11px;border-radius:50%;display:block}
+.gen .shot{background:var(--deep);display:flex;align-items:flex-end;justify-content:center;padding:28px 28px 0;height:clamp(300px,34vw,420px);overflow:hidden}
+.gen .shot img{display:block;height:100%;width:auto;max-width:100%;object-fit:cover;object-position:top;border-radius:12px 12px 0 0;box-shadow:0 -1px 0 var(--line)}
+.gen .body{padding:22px 24px 24px;display:flex;flex-direction:column;gap:10px;flex:1}
+.gen h2{margin:0;font:400 clamp(36px,4vw,48px)/1.02 "Intro Rust",Impact,sans-serif}
+.gen h2 span{color:var(--acc)}
+.gen p{margin:0;color:#D5D8DA;font-size:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:700 13px "Anka Coder",monospace;padding:6px 12px;border-radius:999px;border:2px solid var(--line);color:var(--ink)}
+.go{margin-top:auto;padding-top:8px;font:700 15px "Anka Coder",monospace;color:var(--acc)}
+</style>
+<section class="wrap" id="geradores" aria-label="Geradores">
+  <p class="sec-k"><span>//</span> geradores disponíveis</p>
+  <div class="grid">
+    <a class="gen" href="galeria-tccs/index.html">
+      <div class="bar"><i style="background:var(--acc)"></i><i style="background:var(--mut)"></i><i style="background:var(--line)"></i><span style="margin-left:8px">~/midias-bcc/galeria-tccs</span></div>
+      <div class="shot"><img src="assets/img/thumb-post.jpg" alt="Exemplo de post da Galeria de TCCs gerado"></div>
+      <div class="body">
+        <h2>Post de <span>TCC.</span></h2>
+        <p>Post para o feed da Galeria de TCCs: foto em janela de terminal, nome na etiqueta e logos do CC e do IFG. Três layouts e legenda pronta para copiar.</p>
+        <div class="chips"><span class="chip">feed · 1080×1350</span><span class="chip">3 layouts</span><span class="chip">legenda</span></div>
+        <span class="go">abrir gerador →</span>
+      </div>
+    </a>
+    <a class="gen" href="story-tcc/index.html">
+      <div class="bar"><i style="background:var(--acc)"></i><i style="background:var(--mut)"></i><i style="background:var(--line)"></i><span style="margin-left:8px">~/midias-bcc/story-tcc</span></div>
+      <div class="shot"><img src="assets/img/thumb-story.jpg" alt="Exemplo de story de TCC gerado"></div>
+      <div class="body">
+        <h2>Story de <span>TCC.</span></h2>
+        <p>Story de TCC1 ou TCC2 concluído. Os cartões se arrastam para não cobrir quem está na foto, e fotos pequenas ganham fundo desfocado e realce.</p>
+        <div class="chips"><span class="chip">story · 1080×1920</span><span class="chip">cartões móveis</span><span class="chip">ajuste de foto</span></div>
+        <span class="go">abrir gerador →</span>
+      </div>
+    </a>
+  </div>
+</section>
+
+<style>
+#como-usar{padding-block:clamp(40px,6vw,80px)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;align-items:stretch;list-style:none;margin:0;padding:0}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr);gap:16px}}
+.steps li{position:relative;padding:22px 24px 24px;border-top:6px solid var(--acc)}
+.steps li::before{content:"";position:absolute;top:-14px;left:24px;width:22px;height:22px;border-radius:50%;background:var(--acc)}
+.steps .n{font:700 14px "Anka Coder",monospace;color:var(--acc);display:block;margin:6px 0 6px}
+.steps h3{margin:0 0 6px;font:400 32px/1.05 "Intro Rust",Impact,sans-serif}
+.steps p{margin:0;color:#D5D8DA;font-size:16px}
+</style>
+<section class="wrap" id="como-usar" aria-label="Como usar">
+  <p class="sec-k"><span>//</span> como usar</p>
+  <ol class="steps">
+    <li><span class="n">$ 01 enviar</span><h3>A foto.</h3><p>Clique no campo de foto ou arraste a imagem. Nada é enviado para servidor: tudo roda no seu navegador.</p></li>
+    <li><span class="n">$ 02 ajustar</span><h3>Os campos.</h3><p>Nome, título do trabalho e período. Arraste a foto para enquadrar e, no story, arraste os cartões.</p></li>
+    <li><span class="n">$ 03 baixar</span><h3>O PNG.</h3><p>Baixe a arte em tamanho de Instagram e poste. Os campos ficam salvos no navegador para a próxima arte.</p></li>
+  </ol>
+</section>
+
+<style>
+#padrao{padding-block:clamp(24px,4vw,56px) clamp(48px,7vw,96px)}
+.pad{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px}
+@media(max-width:820px){.pad{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--surf);border:2px solid var(--line);border-radius:24px;padding:24px}
+.sw{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;height:150px}
+.sw div{border-radius:14px;padding:12px;display:flex;align-items:flex-end;font:700 13px "Anka Coder",monospace}
+.ty{display:flex;flex-direction:column;gap:14px}
+.ty div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:2px solid var(--line);padding-bottom:12px;flex-wrap:wrap}
+.ty small{font:13px "Anka Coder",monospace;color:var(--mut)}
+.box h3{margin:0 0 16px;font:700 15px "Anka Coder",monospace}
+.box h3 span{color:var(--acc)}
+.box p{margin:16px 0 0;color:#D5D8DA;font-size:15px}
+</style>
+<section class="wrap" id="padrao" aria-label="Padrão visual">
+  <p class="sec-k"><span>//</span> padrão visual</p>
+  <div class="pad">
+    <div class="box">
+      <h3><span>$</span> cores</h3>
+      <div class="sw">
+        <div style="background:#111214;border:2px solid var(--line);color:#fff">onyx #111214</div>
+        <div style="background:#01A698;color:#111214">verdigris #01A698</div>
+        <div style="background:#fff;color:#111214">branco</div>
+      </div>
+      <p>Verdigris é o sinal: marca uma coisa por bloco (a palavra-chave, a etiqueta, o colchete). O fundo padrão é onyx.</p>
+    </div>
+    <div class="box ty">
+      <h3 style="margin:0"><span>$</span> fontes</h3>
+      <div><span style="font:400 34px/1 'Intro Rust',Impact,sans-serif">Manchetes</span><small>intro rust</small></div>
+      <div><span style="font:700 20px 'Anka Coder',monospace">$ comandos_e_etiquetas</span><small>anka coder</small></div>
+      <div style="border:0;padding:0"><span style="font:500 18px Montserrat,sans-serif">Textos para ler com calma</span><small>montserrat</small></div>
+    </div>
+  </div>
+</section>
+
+<style>
+footer{border-top:2px solid var(--line)}
+footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-block:28px;flex-wrap:wrap}
+footer .logos{display:flex;align-items:center;gap:22px}
+footer p{margin:0;font:14px "Anka Coder",monospace;color:var(--mut)}
+</style>
+<footer>
+  <div class="wrap">
+    <div class="logos"><img src="assets/img/cc-icone-branco.svg" alt="Ciência da Computação" style="height:44px;width:auto"><img src="assets/img/ifg-branco.svg" alt="Instituto Federal de Goiás, Câmpus Anápolis" style="height:72px;width:auto"></div>
+    <p>&gt; mídia do bcc · ifg câmpus anápolis</p>
+  </div>
+</footer>
+</body>
+</html>
