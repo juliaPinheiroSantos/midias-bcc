@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador · Galeria de TCCs</title>
+<meta name="claude:search" content="Gerador de posts para Instagram da Galeria de TCCs do curso de Ciência da Computação. A pessoa envia a foto do apresentador, preenche nome, título e período, ajusta o enquadramento e baixa o PNG 1080×1350 já no padrão visual. Fundo escuro com verdigris, estética de terminal, fontes Intro Rust e Anka Coder. Também gera a legenda do post.">
+<style>
+/* VOICE: ferramenta de trabalho do perfil, direta, com sotaque de terminal
+   IDEA: um terminal que "renderiza" o post; o preview é o próprio arquivo final
+   PICTURE: o post 1080×1350 ao vivo, grande, ao lado dos campos
+   COLOUR and TYPE: onyx #111214, graphite #1B1D21, verdigris #01A698; Intro Rust, Anka Coder, Montserrat
+   LAYOUT: campos numa coluna à esquerda, preview à direita; empilha abaixo de 860px */
+@font-face{font-family:"Intro Rust";src:url(fonts/IntroRust.otf) format("opentype")}
+@font-face{font-family:"Anka Coder";src:url(fonts/AnkaCoder-Regular.ttf) format("truetype");font-weight:400}
+@font-face{font-family:"Anka Coder";src:url(fonts/AnkaCoder-Bold.ttf) format("truetype");font-weight:700}
+@font-face{font-family:"Montserrat";src:url(fonts/Montserrat.ttf) format("truetype");font-weight:100 900}
+:root{color-scheme:dark;--bg:#111214;--surf:#1B1D21;--line:#2E3136;--ink:#fff;--mut:#A9AEB3;--acc:#01A698}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Montserrat,system-ui,sans-serif;overflow-x:clip}
+.mono{font-family:"Anka Coder",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:28px max(5vw,16px) 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header h1{margin:0;font:400 clamp(34px,5vw,52px)/1.05 "Intro Rust",Impact,sans-serif}
+header h1 span{color:var(--acc)}
+header .cmd{color:var(--acc);font-size:15px;margin-bottom:6px}
+header .cur{display:inline-block;width:.55em;height:1em;background:var(--acc);vertical-align:-.15em;margin-left:6px;animation:b 1s steps(2) infinite}
+@keyframes b{50%{opacity:0}}
+</style>
+<header>
+  <div>
+    <div class="cmd mono">$ gerar_post --serie galeria_tccs<span class="cur"></span></div>
+    <h1>Gerador de <span>posts.</span></h1>
+  </div>
+  <p class="mono" style="margin:0;color:var(--mut);font-size:14px;max-width:420px">Envie a foto, preencha os campos, arraste a foto no preview para enquadrar e baixe o PNG.</p>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;padding:20px max(5vw,16px) 48px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.pv{order:-1}}
+.panel{background:var(--surf);border:2px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.lbl{display:block;font:700 13px/1.2 "Anka Coder",monospace;color:var(--acc);margin-bottom:6px}
+.lbl small{color:var(--mut);font-weight:400}
+input[type=text],textarea,select{width:100%;font:16px Montserrat,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical;line-height:1.45}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,.drop:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.drop{display:flex;align-items:center;justify-content:center;gap:10px;min-height:72px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;color:var(--mut);font:14px "Anka Coder",monospace;text-align:center;padding:10px}
+.drop.on{border-color:var(--acc);color:var(--ink)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:700 13px "Anka Coder",monospace;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#111214}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
+.btn{min-height:48px;border-radius:12px;border:0;background:var(--acc);color:#111214;font:700 16px "Anka Coder",monospace;cursor:pointer;padding:0 18px}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}.btns .btn{flex:1}
+.only{display:none}.l-completa .only.c,.l-destaque .only.d{display:block}
+.msg{font:13px "Anka Coder",monospace;color:var(--mut);min-height:1.2em;margin:0}
+</style>
+<main id="app" class="l-terminal">
+  <section class="panel" aria-label="Campos do post">
+    <div>
+      <span class="lbl">foto</span>
+      <label class="drop" id="drop"><input type="file" id="file" accept="image/*"><span id="dropTxt">Clique ou arraste a foto aqui</span></label>
+    </div>
+    <div>
+      <span class="lbl">layout</span>
+      <div class="seg" role="group" aria-label="Layout">
+        <button type="button" data-l="terminal" aria-pressed="true">terminal</button>
+        <button type="button" data-l="completa" aria-pressed="false">completa</button>
+        <button type="button" data-l="destaque" aria-pressed="false">destaque</button>
+      </div>
+    </div>
+    <div>
+      <label class="lbl" for="nome">nome completo</label>
+      <input type="text" id="nome" autocomplete="off">
+    </div>
+    <div>
+      <label class="lbl" for="tag">etiqueta na foto <small>· gerada do nome, editável</small></label>
+      <input type="text" id="tag" autocomplete="off">
+    </div>
+    <div class="only d">
+      <label class="lbl" for="exib">nome em destaque <small>· a última palavra fica verdigris</small></label>
+      <input type="text" id="exib" autocomplete="off">
+    </div>
+    <div>
+      <label class="lbl" for="titulo">título do TCC</label>
+      <textarea id="titulo" rows="3"></textarea>
+    </div>
+    <div>
+      <label class="lbl" for="orient">orientação</label>
+      <input type="text" id="orient" autocomplete="off">
+    </div>
+    <div class="row">
+      <div><label class="lbl" for="tcc">tcc nº</label><input type="text" id="tcc" inputmode="numeric"></div>
+      <div><label class="lbl" for="per">período</label><input type="text" id="per"></div>
+    </div>
+    <div>
+      <label class="lbl" for="zoom">zoom da foto</label>
+      <input type="range" id="zoom" min="1" max="3" step="0.01" value="1">
+    </div>
+    <div class="btns">
+      <button type="button" class="btn" id="dl">baixar PNG</button>
+      <button type="button" class="btn ghost" id="reset">recentralizar</button>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
+  </section>
+
+  <section class="pv" aria-label="Preview do post">
+    <style>
+      .pv{position:sticky;top:16px}
+      @media(max-width:860px){.pv{position:static}}
+      .stage{max-width:620px;margin:0 auto;background:var(--surf);border:2px solid var(--line);border-radius:20px;overflow:hidden}
+      .bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:2px solid var(--line);font:13px "Anka Coder",monospace;color:var(--mut)}
+      .bar i{width:11px;height:11px;border-radius:50%;display:block}
+      canvas#post{display:block;width:100%;height:auto;aspect-ratio:4/5;cursor:grab;touch-action:none;background:#111214}
+      canvas#post.drag{cursor:grabbing}
+      .hint{text-align:center;color:var(--mut);font:13px "Anka Coder",monospace;margin:10px 0 0}
+    </style>
+    <div class="stage">
+      <div class="bar"><i style="background:var(--acc)"></i><i style="background:var(--mut)"></i><i style="background:var(--line)"></i><span style="margin-left:8px">preview · 1080×1350</span></div>
+      <canvas id="post" width="1080" height="1350" aria-label="Preview do post gerado"></canvas>
+    </div>
+    <p class="hint">arraste a foto para reposicionar · role ou use o zoom para aproximar</p>
+  </section>
+</main>
+
+<style>
+.cap{padding:0 max(5vw,16px) 56px}
+.cap .panel{max-width:1040px}
+.cap h2{margin:0;font:400 32px/1.05 "Intro Rust",Impact,sans-serif}
+.cap h2 span{color:var(--acc)}
+</style>
+<section class="cap" aria-label="Legenda">
+  <div class="panel">
+    <h2>Legenda <span>pronta.</span></h2>
+    <label class="lbl" for="leg">legenda gerada dos campos · edite antes de copiar</label>
+    <textarea id="leg" rows="10"></textarea>
+    <div class="btns" style="max-width:420px"><button type="button" class="btn" id="copy">copiar legenda</button><button type="button" class="btn ghost" id="regen">gerar de novo</button></div>
+    <p class="msg" id="msg2" role="status"></p>
+  </div>
+</section>
+
+<script>
+{
+const W=1080,H=1350,C={bg:'#111214',surf:'#1B1D21',line:'#2E3136',ink:'#FFFFFF',mut:'#A9AEB3',acc:'#01A698'};
+const cv=document.getElementById('post'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const F={d:'"Intro Rust", Impact, sans-serif',m:'"Anka Coder", monospace',t:'Montserrat, sans-serif'};
+const DEF={nome:'Davi Galdino de Oliveira Souza',tag:'davi_galdino',exib:'Davi Galdino',titulo:'Compilação just-in-time automatizada em tempo de build para aplicações Python serverless',orient:'Prof. Me. Alexandre Rodrigues e Silva',tcc:'2',per:'2026/2'};
+const st={layout:'terminal',zoom:1,fx:.5,fy:1,img:null,tagEdited:false,exibEdited:false,legEdited:false};
+const imgs={};
+function load(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src})}
+const snake=s=>s.trim().toLowerCase().split(/\s+/).filter(Boolean).filter((w,i,a)=>i===0||i===a.length-1).join('_').replace(/[^\p{L}\p{N}_]/gu,'');
+const short=s=>{const a=s.trim().split(/\s+/).filter(Boolean);return a.length>1?a[0]+' '+a[a.length-1]:(a[0]||'')};
+function val(id){return $(id).value.trim()}
+
+/* ---------- desenho ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function wrap(text,maxW){const words=text.split(/\s+/).filter(Boolean),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}if(cur)lines.push(cur);return lines}
+function photo(x,y,w,h,r){
+  ctx.save();rr(x,y,w,h,r);ctx.clip();ctx.fillStyle=C.surf;ctx.fillRect(x,y,w,h);
+  const im=st.img;
+  if(im){const s=Math.max(w/im.width,h/im.height)*st.zoom,iw=im.width*s,ih=im.height*s;
+    ctx.drawImage(im,x-(iw-w)*st.fx,y-(ih-h)*st.fy,iw,ih);}
+  else{ctx.fillStyle=C.mut;ctx.font='28px '+F.m;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('[ foto ]',x+w/2,y+h/2);ctx.textAlign='left'}
+  ctx.restore();st.box={x,y,w,h};
+}
+function brackets(x,y,w,h,s,t){ctx.fillStyle=C.acc;
+  ctx.fillRect(x,y,s,t);ctx.fillRect(x,y,t,s);
+  ctx.fillRect(x+w-s,y,s,t);ctx.fillRect(x+w-t,y,t,s);
+  ctx.fillRect(x,y+h-t,s,t);ctx.fillRect(x,y+h-s,t,s);
+  ctx.fillRect(x+w-s,y+h-t,s,t);ctx.fillRect(x+w-t,y+h-s,t,s);}
+function tag(text,right,bottom){if(!text)return;ctx.font='700 24px '+F.m;const tw=ctx.measureText(text).width,w=tw+36,h=48;
+  ctx.fillStyle=C.acc;rr(right-w,bottom-h,w,h,8);ctx.fill();ctx.fillStyle=C.bg;ctx.textBaseline='middle';ctx.fillText(text,right-w+18,bottom-h/2+1);}
+function pointer(x1,x2,cy,d,t){ctx.fillStyle=C.acc;ctx.beginPath();ctx.arc(x1+d/2,cy,d/2,0,Math.PI*2);ctx.fill();ctx.fillRect(x1+d/2,cy-t/2,x2-x1-d/2,t);}
+function headline(x,y,size){ctx.font=size+'px '+F.d;ctx.textBaseline='top';ctx.fillStyle=C.ink;const a='Galeria de ';ctx.fillText(a,x,y);ctx.fillStyle=C.acc;ctx.fillText('TCCs.',x+ctx.measureText(a).width,y);}
+function kicker(x,y,pre,txt,color){ctx.textBaseline='top';ctx.font='700 28px '+F.m;ctx.fillStyle=C.acc;ctx.fillText(pre,x,y);const pw=ctx.measureText(pre+' ').width;ctx.font='28px '+F.m;ctx.fillStyle=color;ctx.fillText(txt,x+pw,y);return x+pw+ctx.measureText(txt).width}
+
+function drawTerminal(){
+  const tcc=val('tcc')||'2',per=val('per')||'';
+  const end=kicker(72,60,'$','galeria_tccs --tcc '+tcc+(per?' --periodo '+per:''),C.acc);
+  ctx.fillStyle=C.acc;ctx.fillRect(end+8,60,15,28);
+  headline(72,104,88);
+  const wx=72,wy=226,ww=936,wh=1170-226;
+  ctx.fillStyle=C.surf;rr(wx,wy,ww,wh,24);ctx.fill();ctx.strokeStyle=C.line;ctx.lineWidth=2;rr(wx+1,wy+1,ww-2,wh-2,23);ctx.stroke();
+  [C.acc,C.mut,C.line].forEach((c,i)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(wx+30+i*28,wy+30,8,0,Math.PI*2);ctx.fill()});
+  ctx.font='22px '+F.m;ctx.fillStyle=C.mut;ctx.textBaseline='middle';ctx.fillText('bcc@ifg: ~/galeria-tccs',wx+118,wy+31);
+  ctx.fillStyle=C.line;ctx.fillRect(wx+2,wy+60,ww-4,2);
+  const px=wx+2,py=wy+62,pw=ww-4,ph=wh-64;
+  ctx.save();rr(wx+2,wy+2,ww-4,wh-4,22);ctx.clip();photo(px,py,pw,ph,0);ctx.restore();st.box={x:px,y:py,w:pw,h:ph};
+  brackets(px+28,py+28,pw-56,ph-56,64,7);
+  tag(val('tag'),px+pw-56,py+ph-56);
+  const ry=1202,cy=ry+52;
+  const cc=imgs.cc,ifg=imgs.ifg;const ccw=64*612/469,ifw=104*1242/1756;
+  if(cc)ctx.drawImage(cc,72,cy-32,ccw,64);
+  if(ifg)ctx.drawImage(ifg,1008-ifw,ry,ifw,104);
+  pointer(72+ccw+28,1008-ifw-28,cy,20,5);
+}
+function drawCompleta(){
+  const tcc=val('tcc')||'2',per=val('per')||'';
+  if(imgs.bcc)ctx.drawImage(imgs.bcc,72,64,56*1786/469,56);
+  ctx.font='24px '+F.m;ctx.fillStyle=C.acc;ctx.textBaseline='middle';ctx.textAlign='right';ctx.fillText('tcc_'+tcc+(per?' · '+per:''),1008,92);ctx.textAlign='left';
+  kicker(72,152,'//','apresentação de trabalho de conclusão',C.ink);
+  headline(72,200,88);
+  ctx.textBaseline='top';
+  const py0=1258;ctx.font='24px '+F.m;const ftw=ctx.measureText('bcc · ifg câmpus anápolis').width;pointer(72,1008-ftw-24,py0+14,28,7);
+  ctx.font='24px '+F.m;ctx.fillStyle=C.mut;ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText('bcc · ifg câmpus anápolis',1008,py0+14);ctx.textAlign='left';ctx.textBaseline='top';
+  ctx.font='500 26px '+F.t;const colW=456;
+  const aL=wrap(val('nome'),colW),oL=wrap(val('orient'),colW),nl=Math.max(aL.length,oL.length,1);
+  const gH=27+6+nl*35,gy=py0-32-gH;
+  [['autor',aL,72],['orientação',oL,72+colW+24]].forEach(([l,ls,x])=>{ctx.font='700 22px '+F.m;ctx.fillStyle=C.acc;ctx.fillText(l,x,gy);ctx.font='500 26px '+F.t;ctx.fillStyle=C.ink;ls.forEach((s,i)=>ctx.fillText(s,x,gy+33+i*35))});
+  ctx.font='700 34px '+F.t;const tL=wrap(val('titulo'),936),ty=gy-32-tL.length*44;ctx.fillStyle=C.ink;tL.forEach((s,i)=>ctx.fillText(s,72,ty+i*44+2));
+  const by=322,bh=ty-32-by;
+  photo(72+22,by+22,936-44,bh-44,8);
+  brackets(72,by,936,bh,64,7);
+  tag(val('tag'),72+936-44,by+bh-44);
+}
+function drawDestaque(){
+  const tcc=val('tcc')||'2',per=val('per')||'';
+  const bw=48*1786/469;if(imgs.bcc)ctx.drawImage(imgs.bcc,72,48,bw,48);
+  ctx.font='24px '+F.m;const txt='tcc_'+tcc+(per?' · '+per:''),tw=ctx.measureText(txt).width;
+  ctx.fillStyle=C.acc;ctx.textBaseline='middle';ctx.fillText(txt,1008-tw,72);
+  pointer(72+bw+28,1008-tw-28,72,20,5);
+  photo(0,128,1080,940,0);
+  brackets(36,164,1008,868,72,7);
+  tag(val('tag'),1080-64,1068-64);
+  const ex=(val('exib')||short(val('nome'))).trim(),parts=ex.split(/\s+/),last=parts.pop()||'',first=parts.join(' ');
+  let size=104;ctx.font=size+'px '+F.d;while(ctx.measureText(ex+'.').width>936&&size>56){size-=4;ctx.font=size+'px '+F.d}
+  const blockH=36+8+size,y0=1068+(282-blockH)/2;
+  kicker(72,y0,'//','galeria de tccs',C.ink);
+  ctx.font=size+'px '+F.d;ctx.textBaseline='top';ctx.fillStyle=C.ink;const fx=first?first+' ':'';ctx.fillText(fx,72,y0+44);ctx.fillStyle=C.acc;ctx.fillText(last+'.',72+ctx.measureText(fx).width,y0+44);
+}
+function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.textAlign='left';ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+  ({terminal:drawTerminal,completa:drawCompleta,destaque:drawDestaque})[st.layout]();}
+
+/* ---------- legenda ---------- */
+function caption(){const n=val('nome'),p=val('per'),t=val('titulo'),o=val('orient'),first=(n.split(/\s+/)[0]||'');
+  return `🎓 Galeria de TCCs${p?' · '+p:''}\n\nHoje o destaque é ${n||'[nome]'}, que apresentou o trabalho de conclusão "${t||'[título do TCC]'}"${o?', com orientação de '+o:''}.\n\nParabéns, ${first||'[nome]'}, pela pesquisa e pela apresentação! 💚\n\nAcompanhe o perfil para conhecer os outros TCCs deste período.\n\n#BCC #IFG #IFGAnápolis #CiênciaDaComputação #TCC`}
+function syncCaption(force){if(force||!st.legEdited){$('leg').value=caption();st.legEdited=false}}
+
+/* ---------- estado salvo (sem a foto) ---------- */
+const KEY='bcc-galeria-tccs-v1',FIELDS=['nome','tag','exib','titulo','orient','tcc','per'];
+function save(){try{localStorage.setItem(KEY,JSON.stringify({layout:st.layout,tagEdited:st.tagEdited,exibEdited:st.exibEdited,...Object.fromEntries(FIELDS.map(f=>[f,$(f).value]))}))}catch(e){}}
+function restore(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+  FIELDS.forEach(f=>$(f).value=(s&&s[f]!=null)?s[f]:DEF[f]);
+  if(s){st.tagEdited=!!s.tagEdited;st.exibEdited=!!s.exibEdited;if(s.layout)setLayout(s.layout,true)}}
+
+/* ---------- eventos ---------- */
+function setLayout(l,quiet){st.layout=l;$('app').className='l-'+l;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===l)));if(!quiet){draw();save()}}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>setLayout(b.dataset.l)));
+FIELDS.forEach(f=>$(f).addEventListener('input',()=>{
+  if(f==='tag')st.tagEdited=true;if(f==='exib')st.exibEdited=true;
+  if(f==='nome'){if(!st.tagEdited)$('tag').value=snake($('nome').value);if(!st.exibEdited)$('exib').value=short($('nome').value)}
+  draw();syncCaption();save()}));
+$('leg').addEventListener('input',()=>{st.legEdited=true});
+$('regen').addEventListener('click',()=>{syncCaption(true);$('msg2').textContent='legenda refeita a partir dos campos'});
+$('zoom').addEventListener('input',e=>{st.zoom=+e.target.value;draw()});
+$('reset').addEventListener('click',()=>{st.zoom=1;st.fx=.5;st.fy=.5;$('zoom').value=1;draw()});
+
+async function setFile(f){if(!f||!/^image\//.test(f.type)){$('msg').textContent='esse arquivo não é uma imagem';return}
+  const url=URL.createObjectURL(f);try{st.img=await load(url);st.zoom=1;st.fx=.5;st.fy=.5;$('zoom').value=1;$('dropTxt').textContent=f.name;$('drop').classList.add('on');$('msg').textContent='foto carregada · arraste no preview para enquadrar';draw()}catch(e){$('msg').textContent='não consegui abrir essa imagem'}}
+$('file').addEventListener('change',e=>setFile(e.target.files[0]));
+['dragover','dragenter'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('on')}));
+$('drop').addEventListener('dragleave',()=>{if(!st.img)$('drop').classList.remove('on')});
+$('drop').addEventListener('drop',e=>{e.preventDefault();setFile(e.dataTransfer.files[0])});
+
+let drag=null;
+function toCanvas(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+cv.addEventListener('pointerdown',e=>{if(!st.img||!st.box)return;const p=toCanvas(e);drag={p,fx:st.fx,fy:st.fy};cv.setPointerCapture(e.pointerId);cv.classList.add('drag')});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const p=toCanvas(e),b=st.box,im=st.img,s=Math.max(b.w/im.width,b.h/im.height)*st.zoom,ox=im.width*s-b.w,oy=im.height*s-b.h;
+  st.fx=ox>0?Math.min(1,Math.max(0,drag.fx-(p.x-drag.p.x)/ox)):.5;st.fy=oy>0?Math.min(1,Math.max(0,drag.fy-(p.y-drag.p.y)/oy)):.5;draw()});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{drag=null;cv.classList.remove('drag')}));
+cv.addEventListener('wheel',e=>{if(!st.img)return;e.preventDefault();st.zoom=Math.min(3,Math.max(1,st.zoom-e.deltaY*.0015));$('zoom').value=st.zoom;draw()},{passive:false});
+
+let downloads=null;
+$('dl').addEventListener('click',()=>{cv.toBlob(async blob=>{
+  if(!blob){$('msg').textContent='não consegui gerar a imagem';return}
+  const name='galeria-tccs-'+(val('tag')||'post').replace(/[^\p{L}\p{N}_-]/gu,'')+'.png';
+  if(!downloads){if(window.claude){$('msg').textContent='download indisponível nesta visualização';return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('msg').textContent='PNG salvo: '+name;return}
+  try{await downloads.save({filename:name,data:blob});$('msg').textContent='PNG salvo: '+name}
+  catch(err){$('msg').textContent=err&&err.code==='declined'?'download cancelado':'não foi possível salvar ('+((err&&err.code)||'erro')+')'}
+},'image/png')});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('leg').value);$('msg2').textContent='legenda copiada'}catch(e){$('leg').select();$('msg2').textContent='selecionei o texto · use Ctrl+C / Cmd+C'}});
+
+restore();if(!$('exib').value)$('exib').value=short($('nome').value);syncCaption(true);
+Promise.all([load('img/cc-icone-branco.svg'),load('img/ifg-branco.svg'),load('img/bcc-branco.svg')]).then(([cc,ifg,bcc])=>{imgs.cc=cc;imgs.ifg=ifg;imgs.bcc=bcc;draw()}).catch(()=>{});
+load('img/exemplo.jpg').then(im=>{if(!st.img){st.img=im;st.fy=1;$('dropTxt').textContent='foto de exemplo · troque pela sua';draw()}}).catch(()=>{});
+document.fonts.load('88px "Intro Rust"').then(()=>Promise.all([document.fonts.load('28px "Anka Coder"'),document.fonts.load('700 28px "Anka Coder"'),document.fonts.load('700 34px Montserrat')])).then(draw).catch(draw);
+draw();
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{downloads=d;if(!d)$('dl').title='download indisponível nesta visualização'}).catch(()=>{});
+}
+</script>
+</body>
+</html>
